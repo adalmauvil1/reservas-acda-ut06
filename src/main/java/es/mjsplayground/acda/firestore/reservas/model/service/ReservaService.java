@@ -44,8 +44,8 @@ public class ReservaService {
   public synchronized Reserva crear(ReservaRequest solicitud) {
     // TODO 3a: validar la solicitud con el apoyo preparado antes de crear; el estado lo decide el
     // servidor.
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: 3: validar reglas antes de escribir mediante el repositorio");
+    Reserva reserva = validar(solicitud, "PENDIENTE", null);
+    return repository.crear(reserva);
   }
 
   public synchronized Reserva actualizar(String id, ReservaRequest solicitud) {
