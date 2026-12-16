@@ -46,36 +46,51 @@ public class FirestoreReservaRepository {
   }
 
   public List<Reserva> listar(String espacio, String fecha, Integer minimo) {
-    if ((espacio == null || espacio.isBlank()) && (fecha == null || fecha.isBlank()) && minimo == null) {
-      Query consulta = reservas.orderBy(FieldPath.documentId());
+    // TODO 2d: HECHO construir la consulta con los filtros y ordenar en Firestore.
+      Query consulta = reservas;
+      if (espacio != null && !espacio.isBlank()){
+        consulta  = consulta.whereEqualTo("espacio", espacio);
+      }
+      if (fecha != null && !fecha.isBlank()){
+        consulta = consulta.whereEqualTo("fecha", fecha);
+      }
+      if (minimo != null){
+        consulta = consulta.whereGreaterThanOrEqualTo("asistentes", minimo);
+      }
+
+      if (minimo != null) {
+        consulta = consulta.orderBy("asistentes").orderBy(FieldPath.documentId());
+      } else {
+        consulta = consulta.orderBy(FieldPath.documentId());
+      }
+
       List<QueryDocumentSnapshot> documentos = esperar(consulta.get()).getDocuments();
       List<Reserva> resultado = new ArrayList<>();
       for (QueryDocumentSnapshot documento : documentos) {
         resultado.add(mapear(documento));
       }
       return resultado;
-    }
-    // TODO 2d: construir la consulta con los filtros y ordenar en Firestore.
-    throw new UnsupportedOperationException("Etapa pendiente: filtros de reservas");
+
   }
 
   public Reserva actualizar(String id, Reserva r) {
-    // TODO 2c: actualizar un documento existente sin cambiar su ID.
+    // TODO 2c: HECHO actualizar un documento existente sin cambiar su ID.
+    if (r.id() != null && !Objects.equals(r.id(), id)) {
+      throw new IllegalArgumentException("No se puede modificar el id de la reserva");
+    }
+
     DocumentReference reference = reservas.document(id);
     esperar(reference.set(r));
-    esperar(reference.update("id", id));
 
-    Reserva reserva = mapear((DocumentSnapshot) reference.get());
-    if (!Objects.equals(reserva.id(), id)){
-      throw new UnsupportedOperationException("No se ha modificado el id");
-    }
-    return reserva;
+    DocumentSnapshot documentSnapshot = esperar(reference.get());
+    return mapear(documentSnapshot);
   }
 
   public void eliminar(String id) {
-    // TODO 2c: esperar la eliminación del documento.
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: 2: completar operaciones Firestore y conversión documental");
+    // TODO 2c: HECHO esperar la eliminación del documento.
+    DocumentReference referencia = reservas.document(id);
+    esperar(referencia.delete());
+
   }
 
   public Map<String, Object> datos(Reserva r) {
@@ -95,8 +110,44 @@ public class FirestoreReservaRepository {
 
   @SuppressWarnings("unchecked")
   public Reserva mapear(DocumentSnapshot d) {
-    // TODO 2a: convertir un snapshot comprobando tipos, identidad y causas.
-    throw new UnsupportedOperationException("Etapa pendiente: mapeo documental");
+    // TODO 2a: HECHO convertir un snapshot comprobando tipos, identidad y causas.
+    if (d == null || !d.exists()){
+      throw new UnsupportedOperationException("No existe el snapshot");
+    }
+    try {
+
+      String id = d.getId();
+      String espacio = d.getString("espacio");
+      if (espacio == null || espacio.isBlank()){
+        throw new UnsupportedOperationException("Falta el campo espacio");
+      }
+      String fecha = d.getString("fecha");
+      if (fecha == null || fecha.isBlank()){
+        throw new UnsupportedOperationException("Falta la fecha por añadir");
+      }
+      String responsable = d.getString("responsable");
+      if (responsable == null || responsable.isBlank()){
+        throw new UnsupportedOperationException("Falta el campo responsable");
+      }
+      String estado = d.getString("estado");
+      if (estado == null || estado.isBlank()){
+        throw new UnsupportedOperationException("Falta el campo estado");
+      }
+
+      int inicio = Math.toIntExact(d.getLong("inicio"));
+      int fin = Math.toIntExact(d.getLong("fin"));
+
+      int asistentes = Math.toIntExact(d.getLong("asistentes"));
+      List<String> equipo = (List<String>) d.get("equipo");
+
+      Map<String, String> detalles = (Map<String, String>) Objects.requireNonNull(d.getData()).get("detalles");
+      String motivoCancelacion = d.getString("motivoCancelacion");
+
+      return new Reserva(id, espacio, fecha, inicio, fin, responsable, asistentes, equipo,detalles , estado, motivoCancelacion);
+    } catch (Exception e) {
+        throw new IllegalStateException(e);
+    }
+
   }
 
   public Reserva conId(Reserva r, String id) {

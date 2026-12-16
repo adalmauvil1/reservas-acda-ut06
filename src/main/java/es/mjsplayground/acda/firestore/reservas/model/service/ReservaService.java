@@ -42,16 +42,25 @@ public class ReservaService {
   }
 
   public synchronized Reserva crear(ReservaRequest solicitud) {
-    // TODO 3a: validar la solicitud con el apoyo preparado antes de crear; el estado lo decide el
+    // TODO 3a: HECHO validar la solicitud con el apoyo preparado antes de crear; el estado lo decide el
     // servidor.
     Reserva reserva = validar(solicitud, "PENDIENTE", null);
     return repository.crear(reserva);
   }
 
   public synchronized Reserva actualizar(String id, ReservaRequest solicitud) {
-    // TODO 3b: comprobar existencia, validar y conservar estado/motivo al editar.
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: 3: validar reglas antes de escribir mediante el repositorio");
+    // TODO 3b: HECHO comprobar existencia, validar y conservar estado/motivo al editar.
+    try{
+      idValido(id);
+      if (solicitud == null){
+        throw new UnsupportedOperationException("La solicitud esta vacia");
+      }
+      Reserva reservaExistente = obtener(id);
+      Reserva reservaActualizada = validar(solicitud, reservaExistente.estado(), reservaExistente.motivoCancelacion());
+      return repository.actualizar(id, reservaActualizada);
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
   }
 
   public synchronized void eliminar(String id) {
